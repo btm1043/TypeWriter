@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+  <title>Vintage Typewriter Poster Editor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page-bg-a: #f3efe5;
+      --page-bg-b: #d8d0c1;
+      --panel-bg: rgba(255, 252, 246, 0.96);
+      --panel-border: #bcae98;
+      --panel-shadow: rgba(39, 28, 15, 0.14);
+      --ink: #1a1a1a;
+      --muted: #665d52;
+      --accent: #2f261d;
+      --danger: #842828;
+      --stage-check-a: #f7f7f7;
+      --stage-check-b: #dddddd;
+      --outline: rgba(26, 26, 26, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at top left, rgba(255, 248, 235, 0.95), transparent 38%),
+        linear-gradient(135deg, var(--page-bg-a), var(--page-bg-b));
+      color: #201912;
+      font-family:
+        "Segoe UI",
+        "Trebuchet MS",
+        system-ui,
+        sans-serif;
+      padding: 20px;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      touch-action: manipulation;
+    }
+
+    .app {
+      width: min(1680px, 100%);
+      margin: 0 auto;
+    }
+
+    .app-header {
+      margin-bottom: 18px;
+    }
+
+    .app-header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 3.8vw, 3.1rem);
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: #2b2016;
+    }
+
+    .app-header p {
+      max-width: 880px;
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel,
+    .editor-panel {
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      background: var(--panel-bg);
+      box-shadow:
+        0 18px 40px var(--panel-shadow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(14px);
+    }
+
+    .panel {
+      position: sticky;
+      top: 18px;
+      padding: 20px;
+    }
+
+    .panel-section + .panel-section {
+      margin-top: 22px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(109, 96, 79, 0.2);
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 0.97rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #47392d;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #382f27;
+    }
+
+    .field-value {
+      min-width: 72px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    textarea,
+    select,
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid #b7a893;
+      border-radius: 10px;
+      outline: none;
+      background: rgba(255, 255, 255, 0.95);
+      color: #221c17;
+      transition:
+        border-color 140ms ease,
+        box-shadow 140ms ease;
+    }
+
+    textarea:focus,
+    select:focus,
+    input[type="number"]:focus {
+      border-color: #655341;
+      box-shadow: 0 0 0 3px rgba(62, 46, 29, 0.1);
+    }
+
+    #textInput {
+      min-height: 150px;
+      padding: 12px;
+      resize: vertical;
+      font-family:
+        "Courier New",
+        Courier,
+        monospace;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .toggle-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid rgba(112, 98, 81, 0.18);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .toggle-copy {
+      display: grid;
+      gap: 2px;
+    }
+
+    .toggle-copy strong {
+      font-size: 0.86rem;
+      color: #32271f;
+    }
+
+    .toggle-copy span {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      flex: 0 0 auto;
+    }
+
+    .toggle-switch input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .toggle-switch span {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #b7a995;
+      transition: background 160ms ease;
+    }
+
+    .toggle-switch span::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+      transition: transform 160ms ease;
+    }
+
+    .toggle-switch input:checked + span {
+      background: #3a2e22;
+    }
+
+    .toggle-switch input:checked + span::after {
+      transform: translateX(20px);
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .button-grid.single {
+      grid-template-columns: 1fr;
+    }
+
+    .button {
+      min-height: 46px;
+      padding: 11px 14px;
+      border: 1px solid #2f261d;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      transition:
+        transform 120ms ease,
+        box-shadow 120ms ease,
+        opacity 120ms ease,
+        background 120ms ease;
+    }
+
+    .button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 18px rgba(32, 25, 18, 0.14);
+    }
+
+    .button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .button-primary {
+      background: #2f261d;
+      color: #fffdf8;
+    }
+
+    .button-secondary {
+      background: rgba(255, 255, 255, 0.96);
+      color: #241d17;
+    }
+
+    .button-danger {
+      border-color: #8a302f;
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--danger);
+    }
+
+    .hint {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .status {
+      min-height: 20px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
+    .editor-panel {
+      min-width: 0;
+      padding: 16px;
+    }
+
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .editor-toolbar strong {
+      color: #3a2c21;
+      font-size: 0.9rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .stage-scroll {
+      min-height: 700px;
+      padding: 24px;
+      overflow: auto;
+      border: 1px solid #c7baa5;
+      border-radius: 14px;
+      background:
+        conic-gradient(
+          var(--stage-check-b) 25%,
+          var(--stage-check-a) 0 50%,
+          var(--stage-check-b) 0 75%,
+          var(--stage-check-a) 0
+        ) 0 0 / 22px 22px;
+    }
+
+    #posterStage {
+      position: relative;
+      width: min(100%, 1100px);
+      margin: 0 auto;
+      overflow: hidden;
+      background: transparent;
+      cursor: crosshair;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #posterStage.no-background {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.68), transparent 42%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.44), rgba(234, 229, 220, 0.58));
+      outline: 1px dashed rgba(112, 95, 76, 0.5);
+    }
+
+    #backgroundImage {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    #backgroundImage[hidden] {
+      display: none;
+    }
+
+    #textLayer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .typewriter-block {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: inline-block;
+      min-width: 20px;
+      min-height: 20px;
+      padding: 2px;
+      background: transparent;
+      color: var(--ink);
+      font-family:
+        "Courier New",
+        Courier,
+        monospace;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: 0.012em;
+      white-space: pre;
+      cursor: move;
+      pointer-events: auto;
+      transform-origin: top left;
+      touch-action: none;
+    }
+
+    .typewriter-block.selected {
+      outline: 1px dashed var(--outline);
+      outline-offset: 4px;
+    }
+
+    .typewriter-char {
+      display: inline-block;
+      position: relative;
+      color: var(--ink);
+      background: transparent;
+      opacity: var(--char-opacity);
+      transform:
+        translateY(var(--char-y))
+        rotate(var(--char-rotation));
+      transform-origin: center center;
+      filter:
+        blur(
+          calc(
+            var(--master-bleed) *
+            var(--char-blur-factor)
+          )
+        );
+      text-shadow:
+        calc(var(--master-bleed) * var(--shadow-x-1))
+          calc(var(--master-bleed) * var(--shadow-y-1))
+          calc(var(--master-bleed) * 0.65)
+          rgba(10, 10, 10, var(--shadow-opacity-1)),
+        calc(var(--master-bleed) * var(--shadow-x-2))
+          calc(var(--master-bleed) * var(--shadow-y-2))
+          calc(var(--master-bleed) * 1.1)
+          rgba(10, 10, 10, var(--shadow-opacity-2));
+    }
+
+    .typewriter-space {
+      min-width: 0.62em;
+    }
+
+    .typewriter-newline {
+      display: block;
+      height: 0;
+    }
+
+    .empty-message {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 38px;
+      color: #7a7165;
+      text-align: center;
+      line-height: 1.5;
+      pointer-events: none;
+    }
+
+    @media (max-width: 980px) {
+      body {
+        padding: 12px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        position: static;
+      }
+
+      .stage-scroll {
+        min-height: 480px;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <h1>Vintage Typewriter Poster Editor</h1>
+      <p>
+        Load a local image, click anywhere to add transparent typewriter text, tune each text
+        block's defects independently, and export a native 4x PNG without any backend or libraries.
+      </p>
+    </header>
+
+    <section class="workspace">
+      <aside class="panel">
+        <section class="panel-section">
+          <h2 class="section-title">Background</h2>
+
+          <div class="field">
+            <label class="field-label" for="backgroundUpload">
+              Choose image
+            </label>
+            <input
+              id="backgroundUpload"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+            />
+          </div>
+
+          <div class="button-grid">
+            <button
+              id="removeBackgroundButton"
+              class="button button-secondary"
+              type="button"
+              disabled
+            >
+              Remove image
+            </button>
+
+            <button
+              id="clearPosterButton"
+              class="button button-danger"
+              type="button"
+            >
+              Clear text
+            </button>
+          </div>
+
+          <p class="hint">
+            The image stays local in this browser tab. No upload or server is used.
+          </p>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="section-title">Selected Text Block</h2>
+
+          <div class="field">
+            <label class="field-label" for="textInput">
+              Text
+            </label>
+            <textarea
+              id="textInput"
+              spellcheck="false"
+              disabled
+              placeholder="Click the poster to create a text block."
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <label for="fontSizeSlider">Font size</label>
+              <output
+                id="fontSizeValue"
+                class="field-value"
+                for="fontSizeSlider"
+              >54 px</output>
+            </div>
+            <input
+              id="fontSizeSlider"
+              type="range"
+              min="10"
+              max="300"
+              step="1"
+              value="54"
+              disabled
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="fontSelect">
+              Font
+            </label>
+            <select
+              id="fontSelect"
+              disabled
+            >
+              <option value="courierClassic">Courier Classic</option>
+              <option value="consolasModern">Consolas Modern</option>
+              <option value="lucidaConsole">Lucida Console</option>
+              <option value="monacoMono">Monaco Mono</option>
+              <option value="letterGothic">Letter Gothic</option>
+              <option value="prestigeElite">Prestige Elite</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <label for="fontWeightSlider">Boldness / strike weight</label>
+              <output
+                id="fontWeightValue"
+                class="field-value"
+                for="fontWeightSlider"
+              >700</output>
+            </div>
+            <input
+              id="fontWeightSlider"
+              type="range"
+              min="300"
+              max="900"
+              step="50"
+              value="700"
+              disabled
+            />
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <label for="trackingSlider">Character spacing</label>
+              <output
+                id="trackingValue"
+                class="field-value"
+                for="trackingSlider"
+              >0.0 px</output>
+            </div>
+            <input
+              id="trackingSlider"
+              type="range"
+              min="-2"
+              max="8"
+              step="0.1"
+              value="0"
+              disabled
+            />
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <label for="blurSlider">Overall edge blur / ink bleed</label>
+              <output
+                id="blurValue"
+                class="field-value"
+                for="blurSlider"
+              >0.45 px</output>
+            </div>
+            <input
+              id="blurSlider"
+              type="range"
+              min="0"
+              max="2"
+              step="0.01"
+              value="0.45"
+              disabled
+            />
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <label for="rotationSlider">Block rotation</label>
+              <output
+                id="rotationValue"
+                class="field-value"
+                for="rotationSlider"
+              >0.0 deg</output>
+            </div>
+            <input
+              id="rotationSlider"
+              type="range"
+              min="-15"
+              max="15"
+              step="0.1"
+              value="0"
+              disabled
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label">
+              Randomized defects
+            </label>
+
+            <div class="toggle-list">
+              <label class="toggle-row" for="baselineToggle">
+                <span class="toggle-copy">
+                  <strong>Baseline bounce</strong>
+                  <span>Disable for a perfectly level baseline.</span>
+                </span>
+                <span class="toggle-switch">
+                  <input
+                    id="baselineToggle"
+                    type="checkbox"
+                    checked
+                    disabled
+                  />
+                  <span></span>
+                </span>
+              </label>
+
+              <label class="toggle-row" for="tiltToggle">
+                <span class="toggle-copy">
+                  <strong>Mechanical tilt</strong>
+                  <span>Disable for zero per-letter key rotation.</span>
+                </span>
+                <span class="toggle-switch">
+                  <input
+                    id="tiltToggle"
+                    type="checkbox"
+                    checked
+                    disabled
+                  />
+                  <span></span>
+                </span>
+              </label>
+
+              <label class="toggle-row" for="pressureToggle">
+                <span class="toggle-copy">
+                  <strong>Ribbon pressure variation</strong>
+                  <span>Disable to use one constant opacity across the block.</span>
+                </span>
+                <span class="toggle-switch">
+                  <input
+                    id="pressureToggle"
+                    type="checkbox"
+                    checked
+                    disabled
+                  />
+                  <span></span>
+                </span>
+              </label>
+
+              <label class="toggle-row" for="bleedToggle">
+                <span class="toggle-copy">
+                  <strong>Random blur / bleed variation</strong>
+                  <span>Disable for the same blur on every character with no random shadow spread.</span>
+                </span>
+                <span class="toggle-switch">
+                  <input
+                    id="bleedToggle"
+                    type="checkbox"
+                    checked
+                    disabled
+                  />
+                  <span></span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <label for="constantPressureSlider">Constant ribbon pressure</label>
+              <output
+                id="constantPressureValue"
+                class="field-value"
+                for="constantPressureSlider"
+              >0.90</output>
+            </div>
+            <input
+              id="constantPressureSlider"
+              type="range"
+              min="0.70"
+              max="1.00"
+              step="0.01"
+              value="0.90"
+              disabled
+            />
+          </div>
+
+          <div class="button-grid">
+            <button
+              id="randomizeButton"
+              class="button button-primary"
+              type="button"
+              disabled
+            >
+              Randomize selected
+            </button>
+
+            <button
+              id="duplicateButton"
+              class="button button-secondary"
+              type="button"
+              disabled
+            >
+              Duplicate
+            </button>
+          </div>
+
+          <div class="button-grid single" style="margin-top: 10px;">
+            <button
+              id="deleteButton"
+              class="button button-danger"
+              type="button"
+              disabled
+            >
+              Delete selected
+            </button>
+          </div>
+
+          <p class="hint">
+            Click empty stage space to add text. Drag a block to move it. Double-click a block to
+            jump into the text editor. Every control here is per block.
+          </p>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="section-title">Export</h2>
+
+          <div class="button-grid single">
+            <button
+              id="exportButton"
+              class="button button-primary"
+              type="button"
+              disabled
+            >
+              Download 4x PNG
+            </button>
+          </div>
+
+          <p class="hint">
+            With no background image loaded, the exported PNG keeps a transparent background.
+          </p>
+
+          <div
+            id="status"
+            class="status"
+            role="status"
+            aria-live="polite"
+          ></div>
+        </section>
+      </aside>
+
+      <section class="editor-panel">
+        <div class="editor-toolbar">
+          <strong>Poster Preview</strong>
+          <span>Selection outlines are for editing only and are never exported.</span>
+        </div>
+
+        <div class="stage-scroll">
+          <div
+            id="posterStage"
+            class="no-background"
+            aria-label="Poster editing area"
+          >
+            <img
+              id="backgroundImage"
+              alt="Poster background"
+              draggable="false"
+              hidden
+            />
+
+            <div id="textLayer"></div>
+
+            <div
+              id="emptyMessage"
+              class="empty-message"
+            >
+              Load a background image, or click here to build on a transparent poster.
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const EXPORT_SCALE = 4;
+      const DEFAULT_POSTER_WIDTH = 1200;
+      const DEFAULT_POSTER_HEIGHT = 1600;
+      const DEFAULT_FONT_KEY = "courierClassic";
+      const FONT_STACKS = {
+        courierClassic: "\"Courier New\", Courier, monospace",
+        consolasModern: "Consolas, \"Lucida Console\", monospace",
+        lucidaConsole: "\"Lucida Console\", Monaco, monospace",
+        monacoMono: "Monaco, Menlo, Consolas, monospace",
+        letterGothic: "\"Letter Gothic Std\", \"Courier New\", Courier, monospace",
+        prestigeElite: "\"Prestige Elite Std\", \"Courier New\", Courier, monospace"
+      };
+
+      const state = {
+        posterWidth: DEFAULT_POSTER_WIDTH,
+        posterHeight: DEFAULT_POSTER_HEIGHT,
+        backgroundObjectUrl: null,
+        backgroundLoaded: false,
+        blocks: [],
+        selectedBlockId: null,
+        nextBlockId: 1,
+        dragging: null
+      };
+
+      const backgroundUpload = document.getElementById("backgroundUpload");
+      const removeBackgroundButton = document.getElementById("removeBackgroundButton");
+      const clearPosterButton = document.getElementById("clearPosterButton");
+      const backgroundImage = document.getElementById("backgroundImage");
+      const posterStage = document.getElementById("posterStage");
+      const textLayer = document.getElementById("textLayer");
+      const emptyMessage = document.getElementById("emptyMessage");
+      const textInput = document.getElementById("textInput");
+      const fontSizeSlider = document.getElementById("fontSizeSlider");
+      const fontSizeValue = document.getElementById("fontSizeValue");
+      const fontSelect = document.getElementById("fontSelect");
+      const fontWeightSlider = document.getElementById("fontWeightSlider");
+      const fontWeightValue = document.getElementById("fontWeightValue");
+      const trackingSlider = document.getElementById("trackingSlider");
+      const trackingValue = document.getElementById("trackingValue");
+      const blurSlider = document.getElementById("blurSlider");
+      const blurValue = document.getElementById("blurValue");
+      const rotationSlider = document.getElementById("rotationSlider");
+      const rotationValue = document.getElementById("rotationValue");
+      const baselineToggle = document.getElementById("baselineToggle");
+      const tiltToggle = document.getElementById("tiltToggle");
+      const pressureToggle = document.getElementById("pressureToggle");
+      const bleedToggle = document.getElementById("bleedToggle");
+      const constantPressureSlider = document.getElementById("constantPressureSlider");
+      const constantPressureValue = document.getElementById("constantPressureValue");
+      const randomizeButton = document.getElementById("randomizeButton");
+      const duplicateButton = document.getElementById("duplicateButton");
+      const deleteButton = document.getElementById("deleteButton");
+      const exportButton = document.getElementById("exportButton");
+      const status = document.getElementById("status");
+
+      function randomBetween(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      function clamp(value, minimum, maximum) {
+        return Math.min(Math.max(value, minimum), maximum);
+      }
+
+      function getFontStack(fontKey) {
+        return FONT_STACKS[fontKey] || FONT_STACKS[DEFAULT_FONT_KEY];
+      }
+
+      function updateEditorTextStyle(fontKey, fontWeight) {
+        textInput.style.fontFamily = getFontStack(fontKey);
+        textInput.style.fontWeight = String(fontWeight);
+      }
+
+      function createDefaultEffects() {
+        return {
+          randomBaseline: true,
+          randomTilt: true,
+          randomPressure: true,
+          randomBleed: true
+        };
+      }
+
+      function createNeutralBleed() {
+        return {
+          blurFactor: 1,
+          shadowX1: 0,
+          shadowY1: 0,
+          shadowX2: 0,
+          shadowY2: 0,
+          shadowOpacity1: 0,
+          shadowOpacity2: 0
+        };
+      }
+
+      function createRandomBleed() {
+        return {
+          blurFactor: randomBetween(0.35, 1.25),
+          shadowX1: randomBetween(-0.55, 0.55),
+          shadowY1: randomBetween(-0.45, 0.55),
+          shadowX2: randomBetween(-0.8, 0.8),
+          shadowY2: randomBetween(-0.7, 0.7),
+          shadowOpacity1: randomBetween(0.1, 0.24),
+          shadowOpacity2: randomBetween(0.04, 0.14)
+        };
+      }
+
+      function getSelectedBlock() {
+        return (
+          state.blocks.find(block => block.id === state.selectedBlockId) || null
+        );
+      }
+
+      function applyBaselineEffect(characterDef, enabled) {
+        characterDef.y = enabled ? randomBetween(-0.8, 0.8) : 0;
+      }
+
+      function applyTiltEffect(characterDef, enabled) {
+        characterDef.rotation = enabled ? randomBetween(-1.5, 1.5) : 0;
+      }
+
+      function applyPressureEffect(characterDef, block) {
+        characterDef.opacity = block.effects.randomPressure
+          ? randomBetween(0.7, 1.0)
+          : block.constantPressure;
+      }
+
+      function applyBleedEffect(characterDef, enabled) {
+        const values = enabled ? createRandomBleed() : createNeutralBleed();
+        Object.assign(characterDef, values);
+      }
+
+      function createCharacterDef(character, block) {
+        const characterDef = { character };
+        applyBaselineEffect(characterDef, block.effects.randomBaseline);
+        applyTiltEffect(characterDef, block.effects.randomTilt);
+        applyPressureEffect(characterDef, block);
+        applyBleedEffect(characterDef, block.effects.randomBleed);
+        return characterDef;
+      }
+
+      function rerollCharacterEffect(characterDef, block, effectName) {
+        if (effectName === "baseline") {
+          applyBaselineEffect(characterDef, block.effects.randomBaseline);
+          return;
+        }
+
+        if (effectName === "tilt") {
+          applyTiltEffect(characterDef, block.effects.randomTilt);
+          return;
+        }
+
+        if (effectName === "pressure") {
+          applyPressureEffect(characterDef, block);
+          return;
+        }
+
+        if (effectName === "bleed") {
+          applyBleedEffect(characterDef, block.effects.randomBleed);
+        }
+      }
+
+      function rerollBlockEffects(block, effectNames) {
+        for (const characterDef of block.characters) {
+          for (const effectName of effectNames) {
+            rerollCharacterEffect(characterDef, block, effectName);
+          }
+        }
+      }
+
+      function createBlock(x, y, text = "TYPE HERE") {
+        const block = {
+          id: state.nextBlockId++,
+          x,
+          y,
+          text,
+          fontSize: 54,
+          fontKey: DEFAULT_FONT_KEY,
+          fontWeight: 700,
+          letterSpacing: 0,
+          masterBlur: 0.45,
+          rotation: 0,
+          constantPressure: 0.9,
+          effects: createDefaultEffects(),
+          characters: []
+        };
+
+        block.characters = Array.from(
+          block.text,
+          character => createCharacterDef(character, block)
+        );
+
+        state.blocks.push(block);
+        selectBlock(block.id);
+        renderAllBlocks();
+
+        textInput.focus();
+        textInput.select();
+
+        status.textContent = "Text block created. Type in the editor or drag it into place.";
+      }
+
+      function synchronizeCharacterDefs(block) {
+        const existing = block.characters.slice();
+        const nextCharacters = Array.from(block.text);
+
+        block.characters = nextCharacters.map((character, index) => {
+          const current = existing[index];
+
+          if (current && current.character === character) {
+            return current;
+          }
+
+          return createCharacterDef(character, block);
+        });
+      }
+
+      function selectBlock(blockId) {
+        state.selectedBlockId = blockId;
+        updateControls();
+        renderSelectionState();
+      }
+
+      function deselectBlock() {
+        state.selectedBlockId = null;
+        updateControls();
+        renderSelectionState();
+      }
+
+      function updateControls() {
+        const block = getSelectedBlock();
+        const hasSelection = Boolean(block);
+
+        textInput.disabled = !hasSelection;
+        fontSizeSlider.disabled = !hasSelection;
+        fontSelect.disabled = !hasSelection;
+        fontWeightSlider.disabled = !hasSelection;
+        trackingSlider.disabled = !hasSelection;
+        blurSlider.disabled = !hasSelection;
+        rotationSlider.disabled = !hasSelection;
+        baselineToggle.disabled = !hasSelection;
+        tiltToggle.disabled = !hasSelection;
+        pressureToggle.disabled = !hasSelection;
+        bleedToggle.disabled = !hasSelection;
+        randomizeButton.disabled = !hasSelection;
+        duplicateButton.disabled = !hasSelection;
+        deleteButton.disabled = !hasSelection;
+
+        if (!block) {
+          textInput.value = "";
+          fontSizeSlider.value = "54";
+          fontSizeValue.textContent = "54 px";
+          fontSelect.value = DEFAULT_FONT_KEY;
+          fontWeightSlider.value = "700";
+          fontWeightValue.textContent = "700";
+          trackingSlider.value = "0";
+          trackingValue.textContent = "0.0 px";
+          blurSlider.value = "0.45";
+          blurValue.textContent = "0.45 px";
+          rotationSlider.value = "0";
+          rotationValue.textContent = "0.0 deg";
+          baselineToggle.checked = true;
+          tiltToggle.checked = true;
+          pressureToggle.checked = true;
+          bleedToggle.checked = true;
+          constantPressureSlider.value = "0.90";
+          constantPressureValue.textContent = "0.90";
+          constantPressureSlider.disabled = true;
+          updateEditorTextStyle(DEFAULT_FONT_KEY, 700);
+          return;
+        }
+
+        textInput.value = block.text;
+        fontSizeSlider.value = String(block.fontSize);
+        fontSizeValue.textContent = `${block.fontSize.toFixed(0)} px`;
+        fontSelect.value = block.fontKey;
+        fontWeightSlider.value = String(block.fontWeight);
+        fontWeightValue.textContent = String(block.fontWeight);
+        trackingSlider.value = String(block.letterSpacing);
+        trackingValue.textContent = `${block.letterSpacing.toFixed(1)} px`;
+        blurSlider.value = String(block.masterBlur);
+        blurValue.textContent = `${block.masterBlur.toFixed(2)} px`;
+        rotationSlider.value = String(block.rotation);
+        rotationValue.textContent = `${block.rotation.toFixed(1)} deg`;
+        baselineToggle.checked = block.effects.randomBaseline;
+        tiltToggle.checked = block.effects.randomTilt;
+        pressureToggle.checked = block.effects.randomPressure;
+        bleedToggle.checked = block.effects.randomBleed;
+        constantPressureSlider.value = block.constantPressure.toFixed(2);
+        constantPressureValue.textContent = block.constantPressure.toFixed(2);
+        constantPressureSlider.disabled = !hasSelection || block.effects.randomPressure;
+        updateEditorTextStyle(block.fontKey, block.fontWeight);
+      }
+
+      function updateStageDimensions() {
+        posterStage.style.aspectRatio = `${state.posterWidth} / ${state.posterHeight}`;
+      }
+
+      function getDisplayScale() {
+        const stageRect = posterStage.getBoundingClientRect();
+        return stageRect.width / state.posterWidth;
+      }
+
+      function intrinsicPointFromEvent(event) {
+        const rect = posterStage.getBoundingClientRect();
+
+        const x = ((event.clientX - rect.left) / rect.width) * state.posterWidth;
+        const y = ((event.clientY - rect.top) / rect.height) * state.posterHeight;
+
+        return {
+          x: clamp(x, 0, state.posterWidth),
+          y: clamp(y, 0, state.posterHeight)
+        };
+      }
+
+      function rescaleBlocks(oldWidth, oldHeight, newWidth, newHeight) {
+        if (!state.blocks.length || (oldWidth === newWidth && oldHeight === newHeight)) {
+          return;
+        }
+
+        const positionScaleX = newWidth / oldWidth;
+        const positionScaleY = newHeight / oldHeight;
+        const fontScale = (positionScaleX + positionScaleY) / 2;
+
+        for (const block of state.blocks) {
+          block.x *= positionScaleX;
+          block.y *= positionScaleY;
+          block.fontSize *= fontScale;
+          block.letterSpacing *= fontScale;
+        }
+      }
+
+      function buildCharacterSpan(characterDef) {
+        if (characterDef.character === "\n") {
+          const newline = document.createElement("span");
+          newline.className = "typewriter-newline";
+          newline.innerHTML = "<br>";
+          return newline;
+        }
+
+        const span = document.createElement("span");
+        span.className = "typewriter-char";
+
+        span.style.setProperty("--char-y", `${characterDef.y.toFixed(3)}px`);
+        span.style.setProperty("--char-rotation", `${characterDef.rotation.toFixed(3)}deg`);
+        span.style.setProperty("--char-opacity", characterDef.opacity.toFixed(3));
+        span.style.setProperty("--char-blur-factor", characterDef.blurFactor.toFixed(3));
+        span.style.setProperty("--shadow-x-1", characterDef.shadowX1.toFixed(3));
+        span.style.setProperty("--shadow-y-1", characterDef.shadowY1.toFixed(3));
+        span.style.setProperty("--shadow-x-2", characterDef.shadowX2.toFixed(3));
+        span.style.setProperty("--shadow-y-2", characterDef.shadowY2.toFixed(3));
+        span.style.setProperty("--shadow-opacity-1", characterDef.shadowOpacity1.toFixed(3));
+        span.style.setProperty("--shadow-opacity-2", characterDef.shadowOpacity2.toFixed(3));
+
+        if (characterDef.character === " ") {
+          span.classList.add("typewriter-space");
+          span.innerHTML = "&nbsp;";
+        } else if (characterDef.character === "\t") {
+          span.classList.add("typewriter-space");
+          span.innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;";
+        } else {
+          span.textContent = characterDef.character;
+        }
+
+        return span;
+      }
+
+      function createBlockElement(block) {
+        const scale = getDisplayScale();
+        const element = document.createElement("div");
+        element.className = "typewriter-block";
+        element.dataset.blockId = String(block.id);
+        element.style.left = `${block.x * scale}px`;
+        element.style.top = `${block.y * scale}px`;
+        element.style.fontSize = `${block.fontSize * scale}px`;
+        element.style.fontFamily = getFontStack(block.fontKey);
+        element.style.fontWeight = String(block.fontWeight);
+        element.style.letterSpacing = `${block.letterSpacing * scale}px`;
+        element.style.setProperty("--master-bleed", `${block.masterBlur * scale}px`);
+        element.style.transform = `rotate(${block.rotation}deg)`;
+
+        if (block.id === state.selectedBlockId) {
+          element.classList.add("selected");
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        for (const characterDef of block.characters) {
+          fragment.appendChild(buildCharacterSpan(characterDef));
+        }
+
+        element.appendChild(fragment);
+        return element;
+      }
+
+      function renderAllBlocks() {
+        textLayer.replaceChildren();
+
+        const fragment = document.createDocumentFragment();
+
+        for (const block of state.blocks) {
+          fragment.appendChild(createBlockElement(block));
+        }
+
+        textLayer.appendChild(fragment);
+        emptyMessage.hidden = state.backgroundLoaded || state.blocks.length > 0;
+        exportButton.disabled = !state.backgroundLoaded && state.blocks.length === 0;
+      }
+
+      function renderSelectionState() {
+        const elements = textLayer.querySelectorAll(".typewriter-block");
+
+        for (const element of elements) {
+          const blockId = Number(element.dataset.blockId);
+          element.classList.toggle("selected", blockId === state.selectedBlockId);
+        }
+      }
+
+      function beginBlockDrag(event, blockId) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        selectBlock(blockId);
+
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        const point = intrinsicPointFromEvent(event);
+
+        state.dragging = {
+          pointerId: event.pointerId,
+          blockId,
+          offsetX: point.x - block.x,
+          offsetY: point.y - block.y
+        };
+
+        posterStage.setPointerCapture(event.pointerId);
+      }
+
+      function continueBlockDrag(event) {
+        if (!state.dragging || event.pointerId !== state.dragging.pointerId) {
+          return;
+        }
+
+        const block = state.blocks.find(item => item.id === state.dragging.blockId);
+
+        if (!block) {
+          return;
+        }
+
+        const point = intrinsicPointFromEvent(event);
+
+        block.x = clamp(point.x - state.dragging.offsetX, 0, state.posterWidth);
+        block.y = clamp(point.y - state.dragging.offsetY, 0, state.posterHeight);
+
+        renderAllBlocks();
+      }
+
+      function endBlockDrag(event) {
+        if (!state.dragging || event.pointerId !== state.dragging.pointerId) {
+          return;
+        }
+
+        state.dragging = null;
+
+        if (posterStage.hasPointerCapture(event.pointerId)) {
+          posterStage.releasePointerCapture(event.pointerId);
+        }
+      }
+
+      function setEffectToggle(effectName, enabled) {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        if (effectName === "baseline") {
+          block.effects.randomBaseline = enabled;
+        } else if (effectName === "tilt") {
+          block.effects.randomTilt = enabled;
+        } else if (effectName === "pressure") {
+          block.effects.randomPressure = enabled;
+        } else if (effectName === "bleed") {
+          block.effects.randomBleed = enabled;
+        }
+
+        rerollBlockEffects(block, [effectName]);
+        updateControls();
+        renderAllBlocks();
+
+        const labelMap = {
+          baseline: "Baseline bounce",
+          tilt: "Mechanical tilt",
+          pressure: "Ribbon pressure variation",
+          bleed: "Ink bleed variation"
+        };
+
+        status.textContent = `${labelMap[effectName]} updated for the selected block.`;
+      }
+
+      function updateConstantPressure() {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        block.constantPressure = Number(constantPressureSlider.value);
+        constantPressureValue.textContent = block.constantPressure.toFixed(2);
+
+        if (!block.effects.randomPressure) {
+          rerollBlockEffects(block, ["pressure"]);
+          renderAllBlocks();
+          status.textContent = "Constant ribbon pressure updated for the selected block.";
+        }
+      }
+
+      function loadBackgroundFile(file) {
+        if (!file) {
+          return;
+        }
+
+        if (!file.type.startsWith("image/")) {
+          status.textContent = "Please choose an image file.";
+          return;
+        }
+
+        if (state.backgroundObjectUrl) {
+          URL.revokeObjectURL(state.backgroundObjectUrl);
+          state.backgroundObjectUrl = null;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        state.backgroundObjectUrl = objectUrl;
+
+        backgroundImage.onload = () => {
+          const oldWidth = state.posterWidth;
+          const oldHeight = state.posterHeight;
+          const newWidth = backgroundImage.naturalWidth || DEFAULT_POSTER_WIDTH;
+          const newHeight = backgroundImage.naturalHeight || DEFAULT_POSTER_HEIGHT;
+
+          state.posterWidth = newWidth;
+          state.posterHeight = newHeight;
+          state.backgroundLoaded = true;
+
+          rescaleBlocks(oldWidth, oldHeight, newWidth, newHeight);
+
+          posterStage.classList.remove("no-background");
+          backgroundImage.hidden = false;
+          removeBackgroundButton.disabled = false;
+
+          updateStageDimensions();
+          updateControls();
+          renderAllBlocks();
+
+          status.textContent =
+            `Background loaded at ${newWidth.toLocaleString()} x ${newHeight.toLocaleString()} pixels.`;
+        };
+
+        backgroundImage.onerror = () => {
+          status.textContent = "The selected image could not be loaded.";
+        };
+
+        backgroundImage.src = objectUrl;
+      }
+
+      function removeBackground() {
+        if (state.backgroundObjectUrl) {
+          URL.revokeObjectURL(state.backgroundObjectUrl);
+          state.backgroundObjectUrl = null;
+        }
+
+        backgroundImage.removeAttribute("src");
+        backgroundImage.hidden = true;
+        state.backgroundLoaded = false;
+        posterStage.classList.add("no-background");
+        removeBackgroundButton.disabled = true;
+        backgroundUpload.value = "";
+
+        updateStageDimensions();
+        renderAllBlocks();
+
+        status.textContent = "Background removed. Export will stay transparent behind the text.";
+      }
+
+      function clearPoster() {
+        state.blocks = [];
+        state.selectedBlockId = null;
+        updateControls();
+        renderAllBlocks();
+        status.textContent = "All text blocks were removed.";
+      }
+
+      function deleteSelectedBlock() {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        state.blocks = state.blocks.filter(item => item.id !== block.id);
+        state.selectedBlockId = null;
+        updateControls();
+        renderAllBlocks();
+        status.textContent = "Selected text block deleted.";
+      }
+
+      function duplicateSelectedBlock() {
+        const source = getSelectedBlock();
+
+        if (!source) {
+          return;
+        }
+
+        const duplicated = {
+          ...source,
+          id: state.nextBlockId++,
+          x: clamp(source.x + 35, 0, state.posterWidth),
+          y: clamp(source.y + 35, 0, state.posterHeight),
+          effects: { ...source.effects },
+          characters: source.characters.map(characterDef => ({ ...characterDef }))
+        };
+
+        state.blocks.push(duplicated);
+        selectBlock(duplicated.id);
+        renderAllBlocks();
+        status.textContent = "Selected text block duplicated.";
+      }
+
+      function randomizeSelectedBlock() {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        rerollBlockEffects(block, ["baseline", "tilt", "pressure", "bleed"]);
+        renderAllBlocks();
+        status.textContent = "Selected text block randomized using its current effect toggles.";
+      }
+
+      function drawCanvasCharacter(context, characterDef, x, y, block, exportScale) {
+        const blur = block.masterBlur * characterDef.blurFactor * exportScale;
+
+        context.save();
+        context.translate(x * exportScale, (y + characterDef.y) * exportScale);
+        context.rotate((characterDef.rotation * Math.PI) / 180);
+        context.globalAlpha = characterDef.opacity;
+        context.fillStyle = "#1a1a1a";
+        context.font = `${block.fontWeight} ${block.fontSize * exportScale}px ${getFontStack(block.fontKey)}`;
+        context.textBaseline = "alphabetic";
+
+        context.save();
+        context.globalAlpha = characterDef.opacity * characterDef.shadowOpacity1;
+        context.filter = `blur(${Math.max(0, blur * 0.65)}px)`;
+        context.translate(
+          block.masterBlur * characterDef.shadowX1 * exportScale,
+          block.masterBlur * characterDef.shadowY1 * exportScale
+        );
+        context.fillText(characterDef.character, 0, 0);
+        context.restore();
+
+        context.save();
+        context.globalAlpha = characterDef.opacity * characterDef.shadowOpacity2;
+        context.filter = `blur(${Math.max(0, blur * 1.1)}px)`;
+        context.translate(
+          block.masterBlur * characterDef.shadowX2 * exportScale,
+          block.masterBlur * characterDef.shadowY2 * exportScale
+        );
+        context.fillText(characterDef.character, 0, 0);
+        context.restore();
+
+        context.filter = `blur(${Math.max(0, blur)}px)`;
+        context.globalAlpha = characterDef.opacity;
+        context.fillText(characterDef.character, 0, 0);
+        context.restore();
+      }
+
+      function drawTextBlockToCanvas(context, block, exportScale) {
+        const lineHeight = block.fontSize * 1.3;
+        const font = `${block.fontWeight} ${block.fontSize * exportScale}px ${getFontStack(block.fontKey)}`;
+
+        context.save();
+        context.font = font;
+        const glyphAdvance = context.measureText("M").width / exportScale;
+        const spaceAdvance = context.measureText(" ").width / exportScale || glyphAdvance;
+        const spacedGlyphAdvance = glyphAdvance + block.letterSpacing;
+        const spacedSpaceAdvance = spaceAdvance + block.letterSpacing;
+        const tabAdvance = spacedSpaceAdvance * 4;
+        context.restore();
+
+        let cursorX = 0;
+        let cursorY = block.fontSize;
+
+        context.save();
+        context.translate(block.x * exportScale, block.y * exportScale);
+        context.rotate((block.rotation * Math.PI) / 180);
+
+        for (const characterDef of block.characters) {
+          const character = characterDef.character;
+
+          if (character === "\n") {
+            cursorX = 0;
+            cursorY += lineHeight;
+            continue;
+          }
+
+          if (character === "\t") {
+            cursorX += tabAdvance;
+            continue;
+          }
+
+          if (character === " ") {
+            cursorX += spacedSpaceAdvance;
+            continue;
+          }
+
+          drawCanvasCharacter(
+            context,
+            characterDef,
+            cursorX,
+            cursorY,
+            block,
+            exportScale
+          );
+
+          cursorX += spacedGlyphAdvance;
+        }
+
+        context.restore();
+      }
+
+      async function exportPoster() {
+        if (!state.backgroundLoaded && state.blocks.length === 0) {
+          status.textContent = "There is nothing to export.";
+          return;
+        }
+
+        exportButton.disabled = true;
+        const originalText = exportButton.textContent;
+        exportButton.textContent = "Rendering...";
+        status.textContent = "Rendering the poster at 4x resolution...";
+
+        try {
+          if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready;
+          }
+
+          const exportWidth = Math.round(state.posterWidth * EXPORT_SCALE);
+          const exportHeight = Math.round(state.posterHeight * EXPORT_SCALE);
+          const estimatedMegabytes = (exportWidth * exportHeight * 4) / 1024 / 1024;
+
+          if (estimatedMegabytes > 1200) {
+            throw new Error(
+              "This poster would require an extremely large canvas. Resize the source image first."
+            );
+          }
+
+          const canvas = document.createElement("canvas");
+          canvas.width = exportWidth;
+          canvas.height = exportHeight;
+
+          const context = canvas.getContext("2d", { alpha: true });
+
+          if (!context) {
+            throw new Error("Your browser could not create the export canvas.");
+          }
+
+          context.clearRect(0, 0, canvas.width, canvas.height);
+
+          if (state.backgroundLoaded) {
+            context.drawImage(backgroundImage, 0, 0, canvas.width, canvas.height);
+          }
+
+          for (const block of state.blocks) {
+            drawTextBlockToCanvas(context, block, EXPORT_SCALE);
+          }
+
+          const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob(result => {
+              if (result) {
+                resolve(result);
+              } else {
+                reject(new Error("The browser could not encode the PNG."));
+              }
+            }, "image/png");
+          });
+
+          const downloadUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+
+          link.href = downloadUrl;
+          link.download = `typewriter-poster-${timestamp}.png`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(() => {
+            URL.revokeObjectURL(downloadUrl);
+          }, 1000);
+
+          status.textContent =
+            `PNG exported at ${exportWidth.toLocaleString()} x ${exportHeight.toLocaleString()} pixels.`;
+        } catch (error) {
+          console.error(error);
+          status.textContent = error instanceof Error
+            ? error.message
+            : "The poster could not be exported.";
+        } finally {
+          exportButton.disabled = !state.backgroundLoaded && state.blocks.length === 0;
+          exportButton.textContent = originalText;
+        }
+      }
+
+      backgroundUpload.addEventListener("change", () => {
+        const file = backgroundUpload.files && backgroundUpload.files[0];
+
+        if (file) {
+          loadBackgroundFile(file);
+        }
+      });
+
+      removeBackgroundButton.addEventListener("click", removeBackground);
+      clearPosterButton.addEventListener("click", clearPoster);
+
+      posterStage.addEventListener("pointerdown", event => {
+        const blockElement = event.target.closest(".typewriter-block");
+
+        if (blockElement) {
+          beginBlockDrag(event, Number(blockElement.dataset.blockId));
+          return;
+        }
+
+        posterStage.dataset.pendingPointerId = String(event.pointerId);
+        posterStage.dataset.pendingX = String(event.clientX);
+        posterStage.dataset.pendingY = String(event.clientY);
+      });
+
+      posterStage.addEventListener("pointermove", continueBlockDrag);
+      posterStage.addEventListener("pointercancel", endBlockDrag);
+
+      posterStage.addEventListener("pointerup", event => {
+        endBlockDrag(event);
+
+        const pendingPointerId = Number(posterStage.dataset.pendingPointerId);
+
+        if (pendingPointerId !== event.pointerId) {
+          return;
+        }
+
+        const startX = Number(posterStage.dataset.pendingX);
+        const startY = Number(posterStage.dataset.pendingY);
+
+        delete posterStage.dataset.pendingPointerId;
+        delete posterStage.dataset.pendingX;
+        delete posterStage.dataset.pendingY;
+
+        const movement = Math.hypot(event.clientX - startX, event.clientY - startY);
+
+        if (movement > 5 || event.target.closest(".typewriter-block")) {
+          return;
+        }
+
+        const point = intrinsicPointFromEvent(event);
+        createBlock(point.x, point.y);
+      });
+
+      posterStage.addEventListener("click", event => {
+        if (event.target.closest(".typewriter-block")) {
+          selectBlock(Number(event.target.closest(".typewriter-block").dataset.blockId));
+        }
+      });
+
+      posterStage.addEventListener("dblclick", event => {
+        const blockElement = event.target.closest(".typewriter-block");
+
+        if (!blockElement) {
+          return;
+        }
+
+        selectBlock(Number(blockElement.dataset.blockId));
+        textInput.focus();
+        textInput.select();
+      });
+
+      textInput.addEventListener("input", () => {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        block.text = textInput.value;
+        synchronizeCharacterDefs(block);
+        renderAllBlocks();
+      });
+
+      fontSizeSlider.addEventListener("input", () => {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        block.fontSize = Number(fontSizeSlider.value);
+        fontSizeValue.textContent = `${block.fontSize.toFixed(0)} px`;
+        renderAllBlocks();
+      });
+
+      fontSelect.addEventListener("change", () => {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        block.fontKey = fontSelect.value;
+        updateEditorFont(block.fontKey);
+        renderAllBlocks();
+        status.textContent = "Font updated for the selected block.";
+      });
+
+      fontWeightSlider.addEventListener("input", () => {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        block.fontWeight = Number(fontWeightSlider.value);
+        fontWeightValue.textContent = String(block.fontWeight);
+        updateEditorTextStyle(block.fontKey, block.fontWeight);
+        renderAllBlocks();
+      });
+
+      trackingSlider.addEventListener("input", () => {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        block.letterSpacing = Number(trackingSlider.value);
+        trackingValue.textContent = `${block.letterSpacing.toFixed(1)} px`;
+        renderAllBlocks();
+      });
+
+      blurSlider.addEventListener("input", () => {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        block.masterBlur = Number(blurSlider.value);
+        blurValue.textContent = `${block.masterBlur.toFixed(2)} px`;
+        renderAllBlocks();
+      });
+
+      rotationSlider.addEventListener("input", () => {
+        const block = getSelectedBlock();
+
+        if (!block) {
+          return;
+        }
+
+        block.rotation = Number(rotationSlider.value);
+        rotationValue.textContent = `${block.rotation.toFixed(1)} deg`;
+        renderAllBlocks();
+      });
+
+      baselineToggle.addEventListener("change", () => {
+        setEffectToggle("baseline", baselineToggle.checked);
+      });
+
+      tiltToggle.addEventListener("change", () => {
+        setEffectToggle("tilt", tiltToggle.checked);
+      });
+
+      pressureToggle.addEventListener("change", () => {
+        setEffectToggle("pressure", pressureToggle.checked);
+      });
+
+      bleedToggle.addEventListener("change", () => {
+        setEffectToggle("bleed", bleedToggle.checked);
+      });
+
+      constantPressureSlider.addEventListener("input", updateConstantPressure);
+      randomizeButton.addEventListener("click", randomizeSelectedBlock);
+      duplicateButton.addEventListener("click", duplicateSelectedBlock);
+      deleteButton.addEventListener("click", deleteSelectedBlock);
+      exportButton.addEventListener("click", exportPoster);
+
+      document.addEventListener("keydown", event => {
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        const editingField = activeTag === "TEXTAREA" || activeTag === "INPUT";
+
+        if (event.key === "Escape") {
+          deselectBlock();
+          return;
+        }
+
+        if (event.key === "Delete" && !editingField && getSelectedBlock()) {
+          event.preventDefault();
+          deleteSelectedBlock();
+          return;
+        }
+
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d" && getSelectedBlock()) {
+          event.preventDefault();
+          duplicateSelectedBlock();
+          return;
+        }
+
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "r" && getSelectedBlock()) {
+          event.preventDefault();
+          randomizeSelectedBlock();
+        }
+      });
+
+      window.addEventListener("resize", renderAllBlocks);
+
+      window.addEventListener("beforeunload", () => {
+        if (state.backgroundObjectUrl) {
+          URL.revokeObjectURL(state.backgroundObjectUrl);
+        }
+      });
+
+      updateStageDimensions();
+      updateControls();
+      renderAllBlocks();
+    })();
+  </script>
+</body>
+</html>
