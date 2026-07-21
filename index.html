@@ -8,6 +8,8 @@
   />
   <title>Vintage Typewriter Poster Editor</title>
   <style>
+    @import url("https://fonts.googleapis.com/css2?family=Special+Elite&display=swap");
+
     :root {
       color-scheme: light;
       --page-bg-a: #f3efe5;
@@ -461,6 +463,36 @@
           )
         );
       text-shadow:
+        var(--strike-offset)
+          0 0
+          rgba(10, 10, 10, var(--strike-opacity)),
+        calc(var(--strike-offset) * -1)
+          0 0
+          rgba(10, 10, 10, var(--strike-opacity)),
+        0
+          var(--strike-offset)
+          0
+          rgba(10, 10, 10, var(--strike-opacity)),
+        0
+          calc(var(--strike-offset) * -1)
+          0
+          rgba(10, 10, 10, var(--strike-opacity)),
+        calc(var(--strike-offset) * 0.72)
+          calc(var(--strike-offset) * 0.72)
+          0
+          rgba(10, 10, 10, var(--strike-opacity)),
+        calc(var(--strike-offset) * -0.72)
+          calc(var(--strike-offset) * 0.72)
+          0
+          rgba(10, 10, 10, var(--strike-opacity)),
+        calc(var(--strike-offset) * 0.72)
+          calc(var(--strike-offset) * -0.72)
+          0
+          rgba(10, 10, 10, var(--strike-opacity)),
+        calc(var(--strike-offset) * -0.72)
+          calc(var(--strike-offset) * -0.72)
+          0
+          rgba(10, 10, 10, var(--strike-opacity)),
         calc(var(--master-bleed) * var(--shadow-x-1))
           calc(var(--master-bleed) * var(--shadow-y-1))
           calc(var(--master-bleed) * 0.65)
@@ -611,6 +643,7 @@
               <option value="monacoMono">Monaco Mono</option>
               <option value="letterGothic">Letter Gothic</option>
               <option value="prestigeElite">Prestige Elite</option>
+              <option value="specialElite">Special Elite</option>
             </select>
           </div>
 
@@ -897,7 +930,8 @@
         lucidaConsole: "\"Lucida Console\", Monaco, monospace",
         monacoMono: "Monaco, Menlo, Consolas, monospace",
         letterGothic: "\"Letter Gothic Std\", \"Courier New\", Courier, monospace",
-        prestigeElite: "\"Prestige Elite Std\", \"Courier New\", Courier, monospace"
+        prestigeElite: "\"Prestige Elite Std\", \"Courier New\", Courier, monospace",
+        specialElite: "\"Special Elite\", \"Courier New\", Courier, monospace"
       };
 
       const state = {
@@ -952,6 +986,19 @@
 
       function getFontStack(fontKey) {
         return FONT_STACKS[fontKey] || FONT_STACKS[DEFAULT_FONT_KEY];
+      }
+
+      function getSyntheticStrikeStrength(fontWeight) {
+        return clamp((fontWeight - 650) / 250, 0, 1);
+      }
+
+      function getSyntheticStrikeOffset(fontSize, fontWeight) {
+        return fontSize * 0.02 * getSyntheticStrikeStrength(fontWeight);
+      }
+
+      function getSyntheticStrikeOpacity(fontWeight) {
+        const strength = getSyntheticStrikeStrength(fontWeight);
+        return strength === 0 ? 0 : 0.14 + strength * 0.28;
       }
 
       function updateEditorTextStyle(fontKey, fontWeight) {
@@ -1263,6 +1310,14 @@
         element.style.fontFamily = getFontStack(block.fontKey);
         element.style.fontWeight = String(block.fontWeight);
         element.style.letterSpacing = `${block.letterSpacing * scale}px`;
+        element.style.setProperty(
+          "--strike-offset",
+          `${getSyntheticStrikeOffset(block.fontSize * scale, block.fontWeight).toFixed(3)}px`
+        );
+        element.style.setProperty(
+          "--strike-opacity",
+          getSyntheticStrikeOpacity(block.fontWeight).toFixed(3)
+        );
         element.style.setProperty("--master-bleed", `${block.masterBlur * scale}px`);
         element.style.transform = `rotate(${block.rotation}deg)`;
 
@@ -1532,6 +1587,8 @@
 
       function drawCanvasCharacter(context, characterDef, x, y, block, exportScale) {
         const blur = block.masterBlur * characterDef.blurFactor * exportScale;
+        const strikeOffset = getSyntheticStrikeOffset(block.fontSize, block.fontWeight) * exportScale;
+        const strikeOpacity = getSyntheticStrikeOpacity(block.fontWeight);
 
         context.save();
         context.translate(x * exportScale, (y + characterDef.y) * exportScale);
@@ -1560,6 +1617,30 @@
         );
         context.fillText(characterDef.character, 0, 0);
         context.restore();
+
+        if (strikeOffset > 0 && strikeOpacity > 0) {
+          const diagonalOffset = strikeOffset * 0.72;
+          const strikeOffsets = [
+            [strikeOffset, 0],
+            [-strikeOffset, 0],
+            [0, strikeOffset],
+            [0, -strikeOffset],
+            [diagonalOffset, diagonalOffset],
+            [-diagonalOffset, diagonalOffset],
+            [diagonalOffset, -diagonalOffset],
+            [-diagonalOffset, -diagonalOffset]
+          ];
+
+          context.save();
+          context.filter = `blur(${Math.max(0, blur * 0.35)}px)`;
+          context.globalAlpha = characterDef.opacity * strikeOpacity;
+
+          for (const [offsetX, offsetY] of strikeOffsets) {
+            context.fillText(characterDef.character, offsetX, offsetY);
+          }
+
+          context.restore();
+        }
 
         context.filter = `blur(${Math.max(0, blur)}px)`;
         context.globalAlpha = characterDef.opacity;
