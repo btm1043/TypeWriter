@@ -1888,7 +1888,7 @@
         }
 
         block.fontKey = fontSelect.value;
-        updateEditorFont(block.fontKey);
+        updateEditorTextStyle(block.fontKey, block.fontWeight);
         renderAllBlocks();
         status.textContent = "Font updated for the selected block.";
       });
